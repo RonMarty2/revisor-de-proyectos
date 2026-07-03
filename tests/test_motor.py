@@ -1,6 +1,6 @@
 import httpx
 
-from revisor.llm.cliente import _error_http, extraer_json
+from revisor.llm.cliente import _error_http, extraer_json, rescatar_hallazgos_truncados
 from revisor.pasadas.motor import extraer_lineas_candidatas, trocear
 
 
@@ -55,6 +55,29 @@ def test_trocear_respeta_parrafos():
 
 def test_trocear_corto_no_parte():
     assert trocear("texto corto", 1000) == ["texto corto"]
+
+
+def test_rescata_hallazgos_de_json_cortado_a_la_mitad():
+    # el modelo agotó max_tokens escribiendo la cita del tercer hallazgo
+    crudo = (
+        '{"hallazgos": [\n'
+        '  {"cita": "a", "problema": "primero", "severidad": "alta"},\n'
+        '  {"cita": "b", "problema": "segundo", "severidad": "media"},\n'
+        '  {"cita": "c", "problema": "se corta a la mit'
+    )
+    rescate = rescatar_hallazgos_truncados(crudo)
+    assert rescate is not None
+    assert len(rescate["hallazgos"]) == 2
+    assert rescate["hallazgos"][0]["problema"] == "primero"
+    assert rescate["ficha"] == []
+
+
+def test_rescate_sin_hallazgos_completos_devuelve_none():
+    assert rescatar_hallazgos_truncados('{"hallazgos": [{"cita": "a", "problema": "se cor') is None
+
+
+def test_rescate_sin_clave_hallazgos_devuelve_none():
+    assert rescatar_hallazgos_truncados("esto no tiene la clave que buscamos") is None
 
 
 def test_lineas_candidatas():

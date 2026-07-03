@@ -121,7 +121,10 @@ class ClienteLMStudio:
         raise ErrorMotor(f"El modelo local no respondió tras {self.cfg.reintentos + 1} intentos: {ultimo_error}")
 
     def chat_json(self, system: str, user: str) -> dict:
-        """Chat que exige JSON. Si viene roto, pide al modelo que lo repare una vez."""
+        """Chat que exige JSON. Si viene roto, pide al modelo que lo repare una vez,
+        y si ni así se puede, rescata del original los hallazgos que sí alcanzó a
+        completar antes de cortarse (típico cuando el JSON es muy largo y el
+        modelo agota max_tokens a la mitad de un hallazgo)."""
         crudo = self.chat(system, user)
         datos = extraer_json(crudo)
         if datos is not None:
@@ -133,9 +136,12 @@ class ClienteLMStudio:
             temperatura=0.0,
         )
         datos = extraer_json(reparado)
-        if datos is None:
-            raise ErrorMotor("El modelo no devolvió JSON válido ni tras el intento de reparación.")
-        return datos
+        if datos is not None:
+            return datos
+        rescate = rescatar_hallazgos_truncados(crudo)
+        if rescate is not None:
+            return rescate
+        raise ErrorMotor("El modelo no devolvió JSON válido ni tras el intento de reparación.")
 
 
 def extraer_json(texto: str) -> dict | None:
@@ -157,3 +163,55 @@ def extraer_json(texto: str) -> dict | None:
             except json.JSONDecodeError:
                 continue
     return None
+
+
+def _objetos_json_completos(texto: str) -> list[dict]:
+    """Recupera los objetos {...} de nivel superior que cerraron bien dentro
+    del fragmento, ignorando llaves dentro de strings. Sirve para rescatar
+    los elementos completos de un array que se cortó a la mitad."""
+    objetos: list[dict] = []
+    profundidad = 0
+    inicio = None
+    en_string = False
+    escapando = False
+    for i, ch in enumerate(texto):
+        if en_string:
+            if escapando:
+                escapando = False
+            elif ch == "\\":
+                escapando = True
+            elif ch == '"':
+                en_string = False
+            continue
+        if ch == '"':
+            en_string = True
+        elif ch == "{":
+            if profundidad == 0:
+                inicio = i
+            profundidad += 1
+        elif ch == "}":
+            profundidad = max(0, profundidad - 1)
+            if profundidad == 0 and inicio is not None:
+                try:
+                    objetos.append(json.loads(texto[inicio : i + 1]))
+                except json.JSONDecodeError:
+                    pass
+                inicio = None
+    return objetos
+
+
+def rescatar_hallazgos_truncados(texto: str) -> dict | None:
+    """Cuando el modelo corta el JSON a la mitad de la lista de hallazgos
+    (por límite de tokens), esto salva los hallazgos que sí alcanzó a
+    escribir completos, en vez de perder toda la pasada."""
+    texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL)
+    idx = texto.find('"hallazgos"')
+    if idx == -1:
+        return None
+    inicio_array = texto.find("[", idx)
+    if inicio_array == -1:
+        return None
+    objetos = _objetos_json_completos(texto[inicio_array + 1 :])
+    if not objetos:
+        return None
+    return {"hallazgos": objetos, "ficha": []}
