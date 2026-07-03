@@ -122,6 +122,23 @@ def test_pipeline_completo(proyecto):
     assert "TIR" in contenido  # la verificación numérica quedó en el anexo
 
 
+def test_seleccion_vacia_de_pasadas_usa_todas(proyecto):
+    """El desplegable web "todas (P1-P6)" manda pasadas=[""]: no debe reventar
+    con KeyError('') sino caer en las 6 pasadas por defecto (bug real visto en producción)."""
+    p, config = proyecto
+    pipeline.paso_ingesta(p, config, lambda m: None)
+    mensajes: list[str] = []
+    pipeline.paso_auditar(p, config, [""], mensajes.append)
+    assert any(h.origen == "P2" for h in p.hallazgos.listar())
+
+
+def test_pasada_desconocida_da_error_claro(proyecto):
+    p, config = proyecto
+    pipeline.paso_ingesta(p, config, lambda m: None)
+    with pytest.raises(RuntimeError, match="Pasada desconocida"):
+        pipeline.paso_auditar(p, config, ["P9"], lambda m: None)
+
+
 def test_cache_de_pasadas(proyecto):
     p, config = proyecto
     pipeline.paso_ingesta(p, config, lambda m: None)

@@ -169,7 +169,10 @@ def correr_verificacion(slug: str):
 @app.post("/p/{slug}/paso/auditoria")
 def correr_auditoria(slug: str, pasadas: list[str] = Form(None)):
     proyecto, config = _abrir(slug), cargar_config()
-    seleccion = pasadas or None
+    # La opción "todas" del desplegable manda value="": filtrarla para que
+    # caiga al valor por defecto (las 6 pasadas) en vez de intentar correr
+    # una pasada de id "".
+    seleccion = [p for p in (pasadas or []) if p] or None
     return _lanzar_paso(
         slug, "Auditoría con el modelo", lambda pr: pipeline.paso_auditar(proyecto, config, seleccion, pr)
     )

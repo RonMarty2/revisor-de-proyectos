@@ -145,7 +145,7 @@ def paso_auditar(
         raise RuntimeError(detalle)
     progreso(f"Modelo en LM Studio: {detalle}")
 
-    seleccion = pasadas or ["P1", "P2", "P3", "P4", "P5", "P6"]
+    seleccion = [p for p in (pasadas or []) if p] or ["P1", "P2", "P3", "P4", "P5", "P6"]
     contexto_extra: dict = {}
     if "P6" in seleccion:
         checks = cargar_checks(proyecto.ruta_verificacion)
@@ -160,6 +160,8 @@ def paso_auditar(
     for pasada_id in seleccion:
         if pasada_id == "P7":
             continue  # la coherencia tiene su propio paso (necesita la ficha)
+        if pasada_id not in PASADAS:
+            raise RuntimeError(f"Pasada desconocida: '{pasada_id}' (valores válidos: {', '.join(PASADAS)})")
         progreso(f"── Pasada {pasada_id}: {PASADAS[pasada_id].titulo} ──")
         motor.ejecutar_pasada(pasada_id, contexto_extra if pasada_id == "P6" else None)
     proyecto.marcar_paso("auditoria", pasadas=seleccion)
