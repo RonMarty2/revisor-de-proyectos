@@ -63,10 +63,26 @@ class ClienteLMStudio:
                     timeout=self.cfg.timeout_segundos,
                 )
                 r.raise_for_status()
-                contenido = r.json()["choices"][0]["message"]["content"]
-                if contenido and contenido.strip():
+                opcion = r.json()["choices"][0]
+                mensaje = opcion["message"]
+                contenido = mensaje.get("content") or ""
+                if contenido.strip():
                     return contenido
-                ultimo_error = ErrorMotor("respuesta vacía del modelo")
+                # Respuesta vacía con corte por límite de tokens: típico de modelos
+                # "thinking"/razonamiento largo que agotan max_tokens pensando y
+                # nunca llegan a escribir la respuesta final.
+                finish = opcion.get("finish_reason", "")
+                razono = bool(mensaje.get("reasoning_content") or mensaje.get("reasoning"))
+                if finish == "length" or razono:
+                    ultimo_error = ErrorMotor(
+                        "el modelo agotó los tokens de respuesta razonando y no llegó a "
+                        "escribir el resultado. Prueba: (1) en Ajustes, sube 'Tokens máx. "
+                        "de respuesta' a 8000 o más, o (2) carga en LM Studio un modelo "
+                        "instruct normal sin razonamiento largo (evita 'thinking', "
+                        "'uncensored', 'heretic', 'abliterated', 'merged')."
+                    )
+                else:
+                    ultimo_error = ErrorMotor("respuesta vacía del modelo")
             except Exception as e:
                 ultimo_error = e
             time.sleep(2 * (intento + 1))

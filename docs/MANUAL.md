@@ -129,6 +129,7 @@ revisor/pasadas/prompts/  los prompts P0-P8, editables
 | "No se pudo conectar a LM Studio" | El servidor local no está activo: Developer → Start Server. Verifica la URL en Ajustes |
 | La auditoría tarda demasiado | Normal con 12-14B. Usa un 9B, o baja "Tokens por sección" en Ajustes |
 | "El modelo no devolvió JSON válido" | Modelo poco obediente: usa un instruct estándar (Qwen), no fine-tunes exóticos; baja la temperatura |
+| "El modelo agotó los tokens razonando y no llegó a escribir el resultado" | Cargaste un modelo "thinking"/razonamiento largo (o un merge "uncensored"/"heretic"/"abliterated"): gasta todo el presupuesto de tokens pensando y nunca escribe la respuesta. Carga un **instruct normal** (ej. Qwen2.5-14B-Instruct o Qwen2.5-7B-Instruct, Q4_K_M) — sin esas palabras en el nombre. Si igual quieres uno con razonamiento, sube "Tokens máx. de respuesta" en Ajustes a 8000+ |
 | El PDF no tiene texto | Documento escaneado: pásale OCR antes |
 | Secciones mal cortadas | Ajusta `seccionador.cortes` en config.yaml y repite la ingesta |
 | Una pasada no encuentra su sección | El enrutado es por palabras clave; revisa que el capítulo exista en Secciones |
