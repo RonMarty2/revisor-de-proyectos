@@ -20,6 +20,36 @@ class ErrorMotor(Exception):
     """No se pudo obtener respuesta válida del modelo local."""
 
 
+def _error_http(e: httpx.HTTPStatusError) -> ErrorMotor:
+    """Traduce el 400/500 crudo de LM Studio a una causa entendible.
+
+    El motivo más común de 400 Bad Request es que el texto enviado (sección +
+    instrucciones) supera el contexto con el que se cargó el modelo en LM
+    Studio (muchos modelos se cargan por defecto con un contexto pequeño,
+    ej. 4096, aunque este programa asuma 16384)."""
+    detalle = e.response.text[:300]
+    try:
+        cuerpo = e.response.json()
+        error = cuerpo.get("error")
+        if isinstance(error, dict):
+            detalle = error.get("message", detalle)
+        elif error:
+            detalle = str(error)
+    except Exception:
+        pass
+
+    if e.response.status_code == 400:
+        return ErrorMotor(
+            f"LM Studio rechazó la petición (400 Bad Request): {detalle}. "
+            "La causa más frecuente es que el texto enviado supera el contexto "
+            "con el que cargaste el modelo. Sube el 'Context Length' al cargar "
+            "el modelo en LM Studio (16384 recomendado, activa 'Elegir "
+            "manualmente los parámetros de carga' para poder ponerlo), o baja "
+            "'Tokens por sección' en Ajustes de este programa."
+        )
+    return ErrorMotor(f"LM Studio devolvió un error {e.response.status_code}: {detalle}")
+
+
 class ClienteLMStudio:
     def __init__(self, cfg: ConfigMotor):
         self.cfg = cfg
@@ -83,6 +113,8 @@ class ClienteLMStudio:
                     )
                 else:
                     ultimo_error = ErrorMotor("respuesta vacía del modelo")
+            except httpx.HTTPStatusError as e:
+                ultimo_error = _error_http(e)
             except Exception as e:
                 ultimo_error = e
             time.sleep(2 * (intento + 1))

@@ -18,7 +18,7 @@ class ConfigMotor(BaseModel):
     temperatura: float = 0.2
     top_p: float = 0.9
     max_tokens_respuesta: int = 3000
-    contexto_seccion: int = 9000
+    contexto_seccion: int = 3000
     timeout_segundos: int = 600
     reintentos: int = 2
 

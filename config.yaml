@@ -15,7 +15,10 @@ motor:
   max_tokens_respuesta: 3000
   # Tokens máximos de la sección que se envía en cada pasada.
   # Si una sección es más larga, se parte en trozos.
-  contexto_seccion: 9000
+  # 3000 es conservador a propósito: muchos modelos en LM Studio se cargan
+  # con un contexto pequeño por defecto (4096-8192). Si subiste el "Context
+  # Length" del modelo a 16384 o más al cargarlo, puedes subir esto a 8000-9000.
+  contexto_seccion: 3000
   timeout_segundos: 600
   reintentos: 2
 

@@ -24,6 +24,19 @@ al 100%.
 Configuración del modelo en LM Studio: contexto **16.384 tokens mínimo**, temperatura la
 maneja el programa (0.2 por defecto, ajustable en Ajustes).
 
+**Cómo subir el contexto al cargar el modelo (importante):** por defecto LM Studio suele
+cargar los modelos con un contexto pequeño (4096-8192), insuficiente para este programa.
+Antes de presionar **Load**:
+1. Activa el interruptor **"Elegir manualmente los parámetros de carga del modelo"**
+   (o mantén Alt mientras cargas).
+2. En el campo **Context Length** escribe `16384` (o más, si tu VRAM alcanza).
+3. Carga el modelo así. Si ya lo tenías cargado con el contexto por defecto, primero
+   usa **Eject** y vuelve a cargarlo con este ajuste.
+
+Si aun así ves el error "LM Studio rechazó la petición (400 Bad Request)... supera el
+contexto", baja "Tokens por sección" en **Ajustes** de este programa (por defecto 3000,
+conservador) mientras ajustas el contexto del modelo.
+
 ## 3. Instalación y arranque
 
 1. Descarga o clona este repositorio.

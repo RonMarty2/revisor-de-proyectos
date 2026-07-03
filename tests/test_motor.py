@@ -1,5 +1,29 @@
-from revisor.llm.cliente import extraer_json
+import httpx
+
+from revisor.llm.cliente import _error_http, extraer_json
 from revisor.pasadas.motor import extraer_lineas_candidatas, trocear
+
+
+def _error_400(cuerpo: dict) -> httpx.HTTPStatusError:
+    peticion = httpx.Request("POST", "http://localhost:1234/v1/chat/completions")
+    respuesta = httpx.Response(400, json=cuerpo, request=peticion)
+    return httpx.HTTPStatusError("400", request=peticion, response=respuesta)
+
+
+def test_error_http_400_explica_contexto():
+    e = _error_400({"error": {"message": "This model's maximum context length is 4096 tokens"}})
+    mensaje = str(_error_http(e))
+    assert "contexto" in mensaje.lower()
+    assert "4096" in mensaje
+
+
+def test_error_http_otro_codigo_no_inventa_causa():
+    peticion = httpx.Request("POST", "http://localhost:1234/v1/chat/completions")
+    respuesta = httpx.Response(500, text="internal error", request=peticion)
+    e = httpx.HTTPStatusError("500", request=peticion, response=respuesta)
+    mensaje = str(_error_http(e))
+    assert "500" in mensaje
+    assert "internal error" in mensaje
 
 
 def test_extraer_json_limpio():
