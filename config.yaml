@@ -1,0 +1,75 @@
+# ══════════════════════════════════════════════════════════════════
+# CONFIGURACIÓN DEL REVISOR DE PROYECTOS
+# Este archivo también se puede editar desde la interfaz web (Ajustes).
+# ══════════════════════════════════════════════════════════════════
+
+# ── Motor de IA (LM Studio) ─────────────────────────────────────────
+# LM Studio debe estar abierto con el servidor local activado:
+#   Developer → Start Server (por defecto en http://localhost:1234)
+motor:
+  base_url: "http://localhost:1234/v1"
+  # Déjalo vacío para usar el modelo que esté cargado en LM Studio.
+  modelo: ""
+  temperatura: 0.2
+  top_p: 0.9
+  max_tokens_respuesta: 3000
+  # Tokens máximos de la sección que se envía en cada pasada.
+  # Si una sección es más larga, se parte en trozos.
+  contexto_seccion: 9000
+  timeout_segundos: 600
+  reintentos: 2
+
+# ── Carpeta donde se guardan los proyectos revisados ────────────────
+proyectos_dir: "proyectos"
+
+# ── Seccionador: patrones que marcan el inicio de una sección ───────
+# Se aplican al inicio de línea, sin distinguir mayúsculas/tildes.
+seccionador:
+  cortes:
+    - "CAP[IÍ]TULO\\s+[IVX0-9]+"
+    - "INTRODUCCI[OÓ]N"
+    - "RESUMEN\\s+EJECUTIVO"
+    - "CONCLUSIONES"
+    - "RECOMENDACIONES"
+    - "BIBLIOGRAF[IÍ]A"
+    - "REFERENCIAS(\\s+BIBLIOGR[AÁ]FICAS)?"
+    - "ANEXOS?"
+
+# ── Caza de residuos (determinista, 0% alucinación) ─────────────────
+residuos:
+  # Lista negra de rubros ajenos al proyecto. EDÍTALA según el tema
+  # del proyecto que estés revisando (también desde la web).
+  rubros_ajenos:
+    - karts
+    - fibra de vidrio
+    - vitaminas
+    - recreativas
+    - inocuidad
+    - cofia
+    - restaurante
+    - boutique
+    - pollera
+    - helados
+    - panadería
+    - tapadora
+    - etiquetadora
+    - medidor de pH
+
+# ── Datos de referencia Bolivia (para el prompt financiero P6) ──────
+referencia:
+  aportes_patronales:
+    CNS: 0.10
+    riesgo_profesional: 0.0171
+    provivienda: 0.02
+    aporte_patronal_solidario: 0.03
+  muestra:
+    z_95: 1.96
+    p: 0.5
+    error: 0.05
+
+# ── Umbrales de verificación numérica ───────────────────────────────
+verificacion:
+  tolerancia_muestra: 2          # unidades de n
+  tolerancia_tir: 0.03           # 3 puntos porcentuales
+  tolerancia_van_relativa: 0.02  # 2% del VAN declarado
+  tasas_van: [0.10, 0.12, 0.15, 0.20, 0.25]

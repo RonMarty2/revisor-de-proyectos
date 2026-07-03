@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block titulo %}Datos — {{ p.nombre }}{% endblock %}
+{% block cuerpo %}
+{% set tab = 'datos' %}{% include "_tabs.html" %}
+<h1>Datos numéricos</h1>
+<p class="sub">El modelo los propone (paso "Extraer"), tú los corriges aquí, y Python los verifica.
+Deja vacío lo que no aplique.</p>
+
+{% if guardado %}<div class="aviso ok">✔ Datos guardados. Corre ahora la verificación numérica.</div>{% endif %}
+
+{% if trabajo and trabajo.estado == 'corriendo' %}
+<div class="aviso advertencia">Hay un paso en ejecución; consulta la pestaña Ejecución.</div>
+{% endif %}
+
+<form action="/p/{{ p.slug }}/datos" method="post">
+<div class="fila">
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Muestreo (Capítulo I)</h2>
+    <div class="rejilla">
+      <div><label>Universo N</label><input type="text" name="universo_N" value="{{ d.universo_N if d.universo_N is not none }}"></div>
+      <div><label>Muestra n declarada</label><input type="text" name="muestra_n" value="{{ d.muestra_n if d.muestra_n is not none }}"></div>
+      <div><label>Z <span class="ayuda">(1.96 = 95%)</span></label><input type="text" name="confianza_z" value="{{ d.confianza_z }}"></div>
+      <div><label>p</label><input type="text" name="proporcion_p" value="{{ d.proporcion_p }}"></div>
+      <div><label>Error e <span class="ayuda">(0.05 = 5%)</span></label><input type="text" name="error_e" value="{{ d.error_e }}"></div>
+    </div>
+  </div>
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Inversión y flujos</h2>
+    <div class="rejilla">
+      <div><label>Inversión total</label><input type="text" name="inversion" value="{{ d.inversion if d.inversion is not none }}"></div>
+      <div><label>Tasa de descuento <span class="ayuda">(0.12 = 12%)</span></label><input type="text" name="tasa_descuento" value="{{ d.tasa_descuento if d.tasa_descuento is not none }}"></div>
+      <div><label>VAN declarado</label><input type="text" name="van_declarado" value="{{ d.van_declarado if d.van_declarado is not none }}"></div>
+      <div><label>TIR declarada <span class="ayuda">(0.80 = 80%)</span></label><input type="text" name="tir_declarada" value="{{ d.tir_declarada if d.tir_declarada is not none }}"></div>
+      <div><label>PRC declarado (años)</label><input type="text" name="prc_declarado" value="{{ d.prc_declarado if d.prc_declarado is not none }}"></div>
+      <div><label>B/C declarado</label><input type="text" name="bc_declarado" value="{{ d.bc_declarado if d.bc_declarado is not none }}"></div>
+    </div>
+    <label>Flujos netos por año <span class="ayuda">(separados por ";")</span></label>
+    <input type="text" name="flujos" value="{{ d.flujos|join('; ') }}">
+  </div>
+</div>
+
+<div class="fila">
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Capacidad y ventas</h2>
+    <div class="rejilla">
+      <div><label>Capacidad mensual</label><input type="text" name="capacidad_mensual" value="{{ d.capacidad_mensual if d.capacidad_mensual is not none }}"></div>
+      <div><label>Ventas mensuales año 1</label><input type="text" name="ventas_mensuales_ano1" value="{{ d.ventas_mensuales_ano1 if d.ventas_mensuales_ano1 is not none }}"></div>
+      <div><label>Crecimiento anual <span class="ayuda">(0.05 = 5%)</span></label><input type="text" name="crecimiento_anual" value="{{ d.crecimiento_anual if d.crecimiento_anual is not none }}"></div>
+      <div><label>Producción anual</label><input type="text" name="produccion_anual" value="{{ d.produccion_anual if d.produccion_anual is not none }}"></div>
+      <div><label>Ventas anuales</label><input type="text" name="ventas_anuales" value="{{ d.ventas_anuales if d.ventas_anuales is not none }}"></div>
+      <div><label>Capacidad anual</label><input type="text" name="capacidad_anual" value="{{ d.capacidad_anual if d.capacidad_anual is not none }}"></div>
+    </div>
+  </div>
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Punto de equilibrio</h2>
+    <div class="rejilla">
+      <div><label>Costos fijos</label><input type="text" name="costos_fijos" value="{{ d.costos_fijos if d.costos_fijos is not none }}"></div>
+      <div><label>Precio unitario</label><input type="text" name="precio_unitario" value="{{ d.precio_unitario if d.precio_unitario is not none }}"></div>
+      <div><label>Costo variable unitario</label><input type="text" name="costo_variable_unitario" value="{{ d.costo_variable_unitario if d.costo_variable_unitario is not none }}"></div>
+      <div><label>PE declarado (unidades)</label><input type="text" name="punto_equilibrio_declarado" value="{{ d.punto_equilibrio_declarado if d.punto_equilibrio_declarado is not none }}"></div>
+    </div>
+  </div>
+</div>
+
+<div class="fila">
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Precios entre secciones</h2>
+    <label>Un precio por línea: <span class="ayuda">dónde aparece: valor</span></label>
+    <textarea name="precios">{% for k, v in d.precios.items() %}{{ k }}: {{ v }}
+{% endfor %}</textarea>
+  </div>
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Mix producción vs mercado</h2>
+    <label>Mix de producción <span class="ayuda">(línea: proporción, ej. medicinal: 0.98)</span></label>
+    <textarea name="mix_produccion">{% for k, v in d.mix_produccion.items() %}{{ k }}: {{ v }}
+{% endfor %}</textarea>
+    <label>Mix según la encuesta</label>
+    <textarea name="mix_mercado">{% for k, v in d.mix_mercado.items() %}{{ k }}: {{ v }}
+{% endfor %}</textarea>
+  </div>
+</div>
+
+{% if d.fuentes %}
+<div class="tarjeta">
+  <h2 style="margin-top:0">De dónde sacó el modelo cada valor (verifícalo)</h2>
+  {% for campo, fuente in d.fuentes.items() %}
+  <div class="hallazgo baja"><div class="meta">{{ campo }}</div><blockquote>{{ fuente }}</blockquote></div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<p>
+  <button type="submit">Guardar datos</button>
+</p>
+</form>
+
+<form action="/p/{{ p.slug }}/paso/verificacion" method="post">
+  <button class="secundario">Correr verificación numérica con estos datos</button>
+</form>
+
+{% if checks %}
+<h2>Resultado de la verificación</h2>
+{% for c in checks %}
+<div class="tarjeta" style="padding:12px 16px">
+  <span class="etiqueta {{ c.estado }}">{{ c.estado }}</span>
+  <strong> {{ c.nombre }}</strong>
+  <div style="margin-top:6px;color:var(--suave);font-size:14px">{{ c.detalle }}</div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block titulo %}Secciones — {{ p.nombre }}{% endblock %}
+{% block cuerpo %}
+{% set tab = 'secciones' %}{% include "_tabs.html" %}
+<h1>Secciones detectadas</h1>
+<p class="sub">Así partió el seccionador el documento. Si un capítulo quedó mal cortado,
+ajusta los patrones en config.yaml y repite la ingesta.</p>
+
+<div class="tarjeta">
+  <table class="lista">
+    <tr><th>#</th><th>Sección</th><th>Tamaño</th><th></th></tr>
+    {% for nombre, ruta in secciones %}
+    <tr>
+      <td>{{ loop.index }}</td>
+      <td>{{ nombre }}</td>
+      <td>{{ '{:,}'.format(ruta.stat().st_size) }} car.</td>
+      <td><a href="/p/{{ p.slug }}/secciones?ver={{ ruta.stem }}">ver texto</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% if contenido %}
+<pre class="texto-seccion">{{ contenido }}</pre>
+{% endif %}
+{% endblock %}

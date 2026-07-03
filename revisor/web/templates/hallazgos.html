@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block titulo %}Hallazgos — {{ p.nombre }}{% endblock %}
+{% block cuerpo %}
+{% set tab = 'hallazgos' %}{% include "_tabs.html" %}
+<h1>Hallazgos <span class="ayuda" style="font-size:15px;font-weight:400">({{ hallazgos|length }} mostrados de {{ total }})</span></h1>
+<p class="sub">El modelo chico alucina un 10-20%: acepta solo lo que puedas verificar con la cita.
+Los hallazgos de Python (residuos, citas, verificador) nacen aceptados. Solo los <strong>aceptados</strong> entran al informe.</p>
+
+<form class="filtros" method="get">
+  <div><label>Estado</label>
+    <select name="estado">
+      <option value="">todos</option>
+      {% for e in ['pendiente', 'aceptado', 'rechazado'] %}
+      <option value="{{ e }}" {{ 'selected' if f_estado == e }}>{{ e }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div><label>Origen</label>
+    <select name="origen">
+      <option value="">todos</option>
+      {% for o in origenes %}<option value="{{ o }}" {{ 'selected' if f_origen == o }}>{{ o }}</option>{% endfor %}
+    </select>
+  </div>
+  <div><label>Severidad</label>
+    <select name="severidad">
+      <option value="">todas</option>
+      {% for s in ['critica', 'alta', 'media', 'baja'] %}
+      <option value="{{ s }}" {{ 'selected' if f_severidad == s }}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="secundario">Filtrar</button>
+</form>
+
+<div class="tarjeta" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <strong>Acción masiva sobre pendientes:</strong>
+  <form class="inline" action="/p/{{ p.slug }}/hallazgos/estado-masivo" method="post">
+    <input type="hidden" name="origen" value="{{ f_origen }}">
+    <input type="hidden" name="estado" value="aceptado">
+    <button class="mini" data-confirmar>Aceptar todos los pendientes{{ ' de ' + f_origen if f_origen }}</button>
+  </form>
+  <form class="inline" action="/p/{{ p.slug }}/hallazgos/estado-masivo" method="post">
+    <input type="hidden" name="origen" value="{{ f_origen }}">
+    <input type="hidden" name="estado" value="rechazado">
+    <button class="mini peligro">Rechazar todos los pendientes{{ ' de ' + f_origen if f_origen }}</button>
+  </form>
+</div>
+
+{% for h in hallazgos %}
+<div class="hallazgo {{ h.severidad }}">
+  <div class="meta">
+    <span class="etiqueta {{ h.severidad }}">{{ h.severidad }}</span>
+    <span class="etiqueta {{ h.estado }}">{{ h.estado }}</span>
+    · {{ h.origen }} · {{ h.seccion }} · {{ h.categoria }}
+  </div>
+  <div>{{ h.problema }}</div>
+  {% if h.cita %}<blockquote>“{{ h.cita }}”</blockquote>{% endif %}
+  {% if h.recomendacion %}<div style="font-size:13.5px"><strong>Corrección:</strong> {{ h.recomendacion }}</div>{% endif %}
+  {% if h.pregunta_tribunal %}<div style="font-size:13.5px"><strong>Pregunta de tribunal:</strong> {{ h.pregunta_tribunal }}</div>{% endif %}
+  <div class="acciones">
+    {% if h.estado != 'aceptado' %}
+    <form class="inline" action="/p/{{ p.slug }}/hallazgos/{{ h.id }}/estado" method="post">
+      <input type="hidden" name="estado" value="aceptado"><button class="mini">Aceptar</button>
+    </form>
+    {% endif %}
+    {% if h.estado != 'rechazado' %}
+    <form class="inline" action="/p/{{ p.slug }}/hallazgos/{{ h.id }}/estado" method="post">
+      <input type="hidden" name="estado" value="rechazado"><button class="mini peligro">Rechazar</button>
+    </form>
+    {% endif %}
+    <details style="flex:1">
+      <summary style="cursor:pointer;font-size:13px;color:var(--suave)">Editar</summary>
+      <form action="/p/{{ p.slug }}/hallazgos/{{ h.id }}/editar" method="post">
+        <label>Problema</label>
+        <textarea name="problema" style="min-height:60px">{{ h.problema }}</textarea>
+        <label>Corrección</label>
+        <textarea name="recomendacion" style="min-height:45px">{{ h.recomendacion }}</textarea>
+        <p><button class="mini">Guardar edición</button></p>
+      </form>
+    </details>
+  </div>
+</div>
+{% else %}
+<div class="tarjeta">No hay hallazgos con estos filtros.</div>
+{% endfor %}
+{% endblock %}

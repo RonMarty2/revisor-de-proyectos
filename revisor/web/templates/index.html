@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block cuerpo %}
+<h1>Proyectos</h1>
+<p class="sub">Sube el PDF de un proyecto de grado para iniciar su revisión.</p>
+
+{% if motor_ok %}
+  <div class="aviso ok">✔ LM Studio conectado — modelo: {{ motor_detalle }}</div>
+{% else %}
+  <div class="aviso advertencia">⚠ {{ motor_detalle }} Los pasos deterministas (Python) funcionan igual sin el modelo.</div>
+{% endif %}
+
+<div class="tarjeta">
+  <h2 style="margin-top:0">Nuevo proyecto</h2>
+  <form action="/proyectos" method="post" enctype="multipart/form-data">
+    <label>Nombre del proyecto <span class="ayuda">(ej. "Planta de oxígeno — Juan Pérez")</span></label>
+    <input type="text" name="nombre" required maxlength="120">
+    <label>PDF del proyecto</label>
+    <input type="file" name="archivo" accept="application/pdf" required>
+    <p><button type="submit">Crear y procesar</button></p>
+  </form>
+</div>
+
+{% if proyectos %}
+<div class="tarjeta">
+  <table class="lista">
+    <tr><th>Proyecto</th><th>Creado</th><th>Pasos completados</th><th></th></tr>
+    {% for pr in proyectos %}
+    <tr>
+      <td><a href="/p/{{ pr.slug }}">{{ pr.nombre }}</a></td>
+      <td>{{ pr.estado.get("creado", "")[:10] }}</td>
+      <td>{{ pr.estado.get("pasos", {})|length }} / 7</td>
+      <td>
+        <form class="inline" action="/p/{{ pr.slug }}/eliminar" method="post"
+              data-confirmar="¿Eliminar el proyecto '{{ pr.nombre }}' y todos sus archivos?">
+          <button class="mini peligro">Eliminar</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

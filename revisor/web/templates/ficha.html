@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Ficha — {{ p.nombre }}{% endblock %}
+{% block cuerpo %}
+{% set tab = 'ficha' %}{% include "_tabs.html" %}
+<h1>Ficha de hechos <span class="ayuda" style="font-size:15px;font-weight:400">({{ n }} líneas)</span></h1>
+<p class="sub">Afirmaciones textuales extraídas de distintos capítulos por las pasadas P2-P6.
+La coherencia cruzada (P7) busca contradicciones <strong>entre estas líneas</strong>, no sobre el documento.
+Edítala antes de correr la coherencia: borra líneas basura, agrega hechos que el modelo no captó (una línea por hecho).</p>
+
+{% if guardado %}<div class="aviso ok">✔ Ficha guardada.</div>{% endif %}
+
+<form action="/p/{{ p.slug }}/ficha" method="post">
+  <div class="tarjeta">
+    <textarea name="texto" style="min-height:420px">{{ texto }}</textarea>
+  </div>
+  <p><button type="submit">Guardar ficha</button></p>
+</form>
+
+<form action="/p/{{ p.slug }}/paso/coherencia" method="post">
+  <button class="secundario">Correr coherencia cruzada (P7) con esta ficha</button>
+</form>
+{% endblock %}

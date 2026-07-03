@@ -1,0 +1,9 @@
+<div class="migas"><a href="/">Proyectos</a> › {{ p.nombre }}</div>
+<div class="tabs">
+  <a href="/p/{{ p.slug }}" class="{{ 'activa' if tab == 'panel' }}">Ejecución</a>
+  <a href="/p/{{ p.slug }}/datos" class="{{ 'activa' if tab == 'datos' }}">Datos numéricos</a>
+  <a href="/p/{{ p.slug }}/hallazgos" class="{{ 'activa' if tab == 'hallazgos' }}">Hallazgos</a>
+  <a href="/p/{{ p.slug }}/ficha" class="{{ 'activa' if tab == 'ficha' }}">Ficha de hechos</a>
+  <a href="/p/{{ p.slug }}/informe" class="{{ 'activa' if tab == 'informe' }}">Informe</a>
+  <a href="/p/{{ p.slug }}/secciones" class="{{ 'activa' if tab == 'secciones' }}">Secciones</a>
+</div>

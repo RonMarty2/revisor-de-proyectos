@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block titulo %}Ajustes — Revisor{% endblock %}
+{% block cuerpo %}
+<h1>Ajustes</h1>
+<p class="sub">Se guardan en config.local.yaml (no se pierden al actualizar el programa).</p>
+
+{% if guardado %}<div class="aviso ok">✔ Ajustes guardados.</div>{% endif %}
+{% if motor_ok %}
+  <div class="aviso ok">✔ LM Studio conectado — modelo: {{ motor_detalle }}</div>
+{% else %}
+  <div class="aviso error">✖ {{ motor_detalle }}</div>
+{% endif %}
+
+<form action="/ajustes" method="post">
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Motor de IA (LM Studio)</h2>
+    <label>URL del servidor local</label>
+    <input type="text" name="base_url" value="{{ c.motor.base_url }}">
+    <label>Modelo <span class="ayuda">(vacío = usar el que esté cargado en LM Studio)</span></label>
+    <input type="text" name="modelo" value="{{ c.motor.modelo }}">
+    <div class="rejilla">
+      <div><label>Temperatura <span class="ayuda">(0.2-0.3 para auditoría)</span></label>
+        <input type="number" step="0.05" min="0" max="1" name="temperatura" value="{{ c.motor.temperatura }}"></div>
+      <div><label>Tokens por sección <span class="ayuda">(baja si el modelo no entra en VRAM)</span></label>
+        <input type="number" name="contexto_seccion" value="{{ c.motor.contexto_seccion }}"></div>
+      <div><label>Tokens máx. de respuesta</label>
+        <input type="number" name="max_tokens_respuesta" value="{{ c.motor.max_tokens_respuesta }}"></div>
+      <div><label>Timeout (segundos)</label>
+        <input type="number" name="timeout_segundos" value="{{ c.motor.timeout_segundos }}"></div>
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <h2 style="margin-top:0">Lista negra de rubros ajenos</h2>
+    <p class="sub" style="margin-bottom:8px">Una palabra o frase por línea. Edítala según el rubro del proyecto
+    que estés revisando: si el proyecto es una planta de oxígeno, "helados" o "karts" en el texto delatan copiado.</p>
+    <textarea name="rubros" style="min-height:200px">{{ rubros }}</textarea>
+  </div>
+
+  <p><button type="submit">Guardar ajustes</button></p>
+</form>
+{% endblock %}

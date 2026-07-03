@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Revisor de Proyectos{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="marca"><a href="/">📋 Revisor de Proyectos</a></div>
+  <nav>
+    <a href="/">Proyectos</a>
+    <a href="/ajustes">Ajustes</a>
+  </nav>
+</header>
+<main>
+  {% block cuerpo %}{% endblock %}
+</main>
+<footer>
+  Auditoría de proyectos de grado con IA local · los hallazgos del modelo requieren validación del docente
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>

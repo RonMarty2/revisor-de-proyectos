@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}{{ p.nombre }} — Revisor{% endblock %}
+{% block cuerpo %}
+{% set tab = 'panel' %}{% include "_tabs.html" %}
+<h1>{{ p.nombre }}</h1>
+<p class="sub">{{ total_hallazgos }} hallazgos registrados · {{ pendientes }} pendientes de tu revisión</p>
+
+{% if error %}<div class="aviso error">{{ error }}</div>{% endif %}
+
+{% if trabajo %}
+<div class="tarjeta">
+  <h2 style="margin-top:0">
+    {{ trabajo.paso }}
+    {% if trabajo.estado == 'corriendo' %}<span class="etiqueta pendiente">en ejecución…</span>
+    {% elif trabajo.estado == 'listo' %}<span class="etiqueta aceptado">terminado</span>
+    {% else %}<span class="etiqueta critica">error</span>{% endif %}
+  </h2>
+  <div id="registro" data-slug="{{ p.slug }}" data-activo="{{ 'true' if trabajo.estado == 'corriendo' else 'false' }}">
+    {%- for linea in trabajo.lineas %}<div{% if linea.startswith('✖') %} class="err"{% endif %}>{{ linea }}</div>{% endfor -%}
+  </div>
+</div>
+{% endif %}
+
+{% set corriendo = trabajo and trabajo.estado == 'corriendo' %}
+<div class="tarjeta">
+  <h2 style="margin-top:0">Pipeline de revisión</h2>
+  <ul class="pasos">
+    {% for clave, titulo, descripcion in pasos_vista %}
+    <li>
+      <div class="estado-paso">{{ '✅' if clave in pasos_hechos else '⬜' }}</div>
+      <div class="info">
+        <strong>{{ titulo }}</strong>
+        <small>{{ descripcion }}
+          {% if clave in pasos_hechos %} · corrido el {{ pasos_hechos[clave].fecha[:16]|replace('T', ' a las ') }}{% endif %}
+        </small>
+      </div>
+      {% if clave == 'auditoria' %}
+      <form action="/p/{{ p.slug }}/paso/auditoria" method="post" style="display:flex;gap:6px;align-items:center">
+        <select name="pasadas" title="Deja 'todas' o elige una pasada">
+          <option value="">todas (P1–P6)</option>
+          {% for pid, pdef in pasadas.items() if pid != 'P7' %}
+          <option value="{{ pid }}">{{ pid }} — {{ pdef.titulo }}</option>
+          {% endfor %}
+        </select>
+        <button class="mini" {{ 'disabled' if corriendo }}>Correr</button>
+      </form>
+      {% elif clave == 'informe' %}
+      <a class="boton mini secundario" href="/p/{{ p.slug }}/informe">Ir al informe</a>
+      {% elif clave == 'datos' %}
+      <div style="display:flex;gap:6px">
+        <form action="/p/{{ p.slug }}/paso/datos" method="post">
+          <button class="mini" {{ 'disabled' if corriendo }}>Extraer</button>
+        </form>
+        <a class="boton mini secundario" href="/p/{{ p.slug }}/datos">Validar</a>
+      </div>
+      {% else %}
+      <form action="/p/{{ p.slug }}/paso/{{ clave }}" method="post">
+        <button class="mini" {{ 'disabled' if corriendo }}>{{ 'Repetir' if clave in pasos_hechos else 'Correr' }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+
+<div class="tarjeta">
+  <strong>Flujo recomendado:</strong> los pasos 1-2 corren solos al crear el proyecto.
+  Después: <em>Extraer datos</em> → validarlos en la pestaña <em>Datos numéricos</em> →
+  <em>Verificación</em> → <em>Auditoría</em> (la más lenta, decenas de minutos con modelo local) →
+  revisar la <em>Ficha de hechos</em> → <em>Coherencia</em> → aceptar/rechazar <em>Hallazgos</em> →
+  generar el <em>Informe</em>.
+</div>
+{% endblock %}

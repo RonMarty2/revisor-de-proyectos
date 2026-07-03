@@ -1,0 +1,111 @@
+"""Cliente para LM Studio (API OpenAI-compatible en localhost).
+
+Cada llamada es un chat NUEVO (contexto limpio por pasada, como exige el
+diseño). Maneja reintentos, timeouts y extracción/reparación de JSON,
+porque los modelos chicos devuelven JSON roto con frecuencia.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import time
+
+import httpx
+
+from revisor.config import ConfigMotor
+
+
+class ErrorMotor(Exception):
+    """No se pudo obtener respuesta válida del modelo local."""
+
+
+class ClienteLMStudio:
+    def __init__(self, cfg: ConfigMotor):
+        self.cfg = cfg
+
+    def disponible(self) -> tuple[bool, str]:
+        """Verifica que LM Studio esté sirviendo y qué modelo tiene cargado."""
+        try:
+            r = httpx.get(f"{self.cfg.base_url}/models", timeout=5)
+            r.raise_for_status()
+            modelos = [m.get("id", "?") for m in r.json().get("data", [])]
+            if not modelos:
+                return False, "LM Studio responde pero no tiene ningún modelo cargado."
+            return True, ", ".join(modelos)
+        except Exception as e:
+            return False, (
+                f"No se pudo conectar a LM Studio en {self.cfg.base_url} ({e}). "
+                "Abre LM Studio, carga un modelo y activa el servidor local "
+                "(Developer → Start Server)."
+            )
+
+    def chat(self, system: str, user: str, temperatura: float | None = None) -> str:
+        """Una conversación de un solo turno. Devuelve el texto de la respuesta."""
+        cuerpo = {
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "temperature": self.cfg.temperatura if temperatura is None else temperatura,
+            "top_p": self.cfg.top_p,
+            "max_tokens": self.cfg.max_tokens_respuesta,
+        }
+        if self.cfg.modelo:
+            cuerpo["model"] = self.cfg.modelo
+
+        ultimo_error: Exception | None = None
+        for intento in range(self.cfg.reintentos + 1):
+            try:
+                r = httpx.post(
+                    f"{self.cfg.base_url}/chat/completions",
+                    json=cuerpo,
+                    timeout=self.cfg.timeout_segundos,
+                )
+                r.raise_for_status()
+                contenido = r.json()["choices"][0]["message"]["content"]
+                if contenido and contenido.strip():
+                    return contenido
+                ultimo_error = ErrorMotor("respuesta vacía del modelo")
+            except Exception as e:
+                ultimo_error = e
+            time.sleep(2 * (intento + 1))
+        raise ErrorMotor(f"El modelo local no respondió tras {self.cfg.reintentos + 1} intentos: {ultimo_error}")
+
+    def chat_json(self, system: str, user: str) -> dict:
+        """Chat que exige JSON. Si viene roto, pide al modelo que lo repare una vez."""
+        crudo = self.chat(system, user)
+        datos = extraer_json(crudo)
+        if datos is not None:
+            return datos
+        reparado = self.chat(
+            "Eres un reparador de JSON. Devuelve SOLO el JSON corregido, sin comentarios ni explicación.",
+            f"El siguiente texto debería ser un objeto JSON válido pero está mal formado. "
+            f"Devuélvelo corregido:\n\n{crudo}",
+            temperatura=0.0,
+        )
+        datos = extraer_json(reparado)
+        if datos is None:
+            raise ErrorMotor("El modelo no devolvió JSON válido ni tras el intento de reparación.")
+        return datos
+
+
+def extraer_json(texto: str) -> dict | None:
+    """Extrae el primer objeto JSON de una respuesta (tolera ```json, texto alrededor,
+    comas colgantes y razonamiento previo del modelo)."""
+    texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.DOTALL)
+    texto = re.sub(r"```(?:json)?", "", texto)
+    inicio = texto.find("{")
+    if inicio == -1:
+        return None
+    # recortar hasta la última llave que cierra y probar de atrás hacia adelante
+    for fin in range(len(texto) - 1, inicio, -1):
+        if texto[fin] == "}":
+            candidato = texto[inicio: fin + 1]
+            candidato = re.sub(r",\s*([}\]])", r"\1", candidato)  # comas colgantes
+            try:
+                datos = json.loads(candidato)
+                return datos if isinstance(datos, dict) else None
+            except json.JSONDecodeError:
+                continue
+    return None
